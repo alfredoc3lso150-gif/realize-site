@@ -1,0 +1,462 @@
+<!doctype html>
+<html lang="pt">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Realize — Pesquisa de Escolas</title>
+<style>
+  :root{
+    --accent1:#ff6b6b;   /* coral */
+    --accent2:#4a90e2;   /* azul */
+    --bg:#f7fbff;
+    --card:#ffffff;
+    --muted:#6b7280;
+    --shadow: 0 6px 18px rgba(30,41,59,0.08);
+    --radius:14px;
+    --glass: rgba(255,255,255,0.7);
+    font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+  }
+
+  /* Layout */
+  body { margin:0; min-height:100vh; background: linear-gradient(180deg,var(--bg),#eef6ff); color:#111827; }
+  header{ display:flex; align-items:center; gap:16px; padding:18px 20px; background:linear-gradient(90deg,var(--accent2),#6dd3ff); color:white; box-shadow:var(--shadow); position:sticky; top:0; z-index:50; }
+  .brand { display:flex; align-items:center; gap:10px; }
+  .logo { width:44px; height:44px; border-radius:50%; background:var(--accent1); display:flex; align-items:center; justify-content:center; font-weight:700; color:white; box-shadow:0 4px 10px rgba(0,0,0,0.12); }
+  .brand h1{ margin:0; font-size:18px; letter-spacing:0.6px; }
+  .searchbar { margin-left:auto; display:flex; align-items:center; gap:8px; }
+  .searchbar input{ padding:10px 12px; border-radius:8px; border:none; min-width:220px; box-shadow:var(--shadow); }
+  .container{ max-width:920px; margin:28px auto; padding:0 20px; }
+
+  /* Panels */
+  .panel{ background:var(--card); border-radius:var(--radius); padding:22px; box-shadow:var(--shadow); margin-bottom:18px; }
+  .center{ text-align:center; }
+  h2.title{ margin:8px 0 18px; font-size:22px; letter-spacing:1px; }
+
+  /* Buttons like on the sketch */
+  .big-btn{ display:inline-block; width:100%; max-width:560px; margin:16px auto; padding:16px 22px; border-radius:12px; border:2px solid rgba(0,0,0,0.06); font-weight:600; cursor:pointer; background:linear-gradient(90deg, rgba(255,255,255,0.8), rgba(255,255,255,0.65)); box-shadow: 0 6px 16px rgba(0,0,0,0.06); }
+  .big-btn:hover{ transform:translateY(-3px); transition:all .18s ease; }
+
+  /* 2-column options grid */
+  .grid{ display:grid; gap:12px; grid-template-columns: 1fr; }
+  @media(min-width:640px){ .grid{ grid-template-columns: repeat(1,1fr); } }
+
+  /* list of schools */
+  .school-list{ list-style:none; padding:0; margin:6px 0; display:grid; gap:8px; }
+  .school-item{ display:flex; justify-content:space-between; align-items:center; padding:12px 14px; border-radius:10px; background:var(--glass); border:1px solid rgba(0,0,0,0.04); cursor:pointer; }
+  .school-item small{ color:var(--muted); }
+  .muted{ color:var(--muted); font-size:13px; }
+
+  /* details card */
+  .detail{ display:flex; gap:18px; flex-wrap:wrap; align-items:flex-start; }
+  .school-photo{ width:220px; height:140px; border-radius:10px; background:linear-gradient(135deg,var(--accent2),#bfe9ff); display:flex; align-items:center; justify-content:center; color:white; font-weight:700; box-shadow:var(--shadow); }
+  .info{ flex:1; }
+  .info h3{ margin:0 0 8px; }
+  .info p{ margin:6px 0; }
+  .info .k{ font-weight:700; }
+
+  /* matrícula table */
+  table{ width:100%; border-collapse:collapse; margin-top:8px; }
+  th,td{ padding:10px; border-bottom:1px dashed rgba(0,0,0,0.06); text-align:left; }
+  .btn-outline{ padding:10px 14px; border-radius:10px; background:transparent; border:2px solid var(--accent2); color:var(--accent2); cursor:pointer; font-weight:600; }
+  .btn-primary{ padding:10px 14px; border-radius:10px; background:var(--accent1); color:white; border:none; cursor:pointer; font-weight:700; }
+
+  footer{ text-align:center; padding:18px 6px; color:var(--muted); font-size:13px; }
+
+  /* Floating animated school supplies — persistent */
+  .supplies { position:fixed; right:18px; bottom:18px; width:160px; height:160px; pointer-events:none; z-index:60; }
+  .supply { position:absolute; width:40px; height:40px; border-radius:8px; display:flex; align-items:center; justify-content:center; color:white; font-weight:700; box-shadow:0 6px 14px rgba(0,0,0,0.12); }
+  .supply.pencil{ background: linear-gradient(90deg,#ffd25a,#ffb86b); left:8px; top:8px; animation:float1 6s ease-in-out infinite; transform-origin:center; }
+  .supply.book{ background: linear-gradient(90deg,#6ee7b7,#34d399); left:80px; top:10px; animation:float2 5.4s ease-in-out infinite; }
+  .supply.eraser{ background: linear-gradient(90deg,#a78bfa,#7c3aed); left:18px; top:80px; animation:spin 8s linear infinite; border-radius:50%; width:36px; height:36px; }
+  .supply.lop{ background: linear-gradient(90deg,#35dee4,#34d3d3); left:90px; top:-50px; animation:float3 5.4s ease-in-out infinite; }
+  @keyframes float1 { 0%{ transform:translateY(0) rotate(-6deg) } 50%{ transform:translateY(-12px) rotate(6deg) } 100%{ transform:translateY(0) rotate(-6deg) } }
+  @keyframes float2 { 0%{ transform:translateY(0) rotate(6deg) } 50%{ transform:translateY(-16px) rotate(-6deg) } 100%{ transform:translateY(0) rotate(6deg) } }
+  @keyframes float3 { 0%{ transform:translateY(0) rotate(-6deg) } 50%{ transform:translateY(-12px) rotate(6deg) } 100%{ transform:translateY(0) rotate(-6deg) } }
+  @keyframes spin { from{ transform:rotate(0deg) } to{ transform:rotate(360deg) } }
+
+  /* crumbs/back */
+  .back{ display:inline-flex; gap:8px; align-items:center; cursor:pointer; color:var(--muted); margin-top:12px; }
+
+  /* small helpers */
+  .inline { display:inline-block; }
+  .muted-small{ color:var(--muted); font-size:12px; }
+  .footer-links{ display:flex; gap:10px; justify-content:center; margin-top:10px; flex-wrap:wrap; }
+
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="logo">R</div>
+    <div>
+      <h1>Realize</h1>
+      <div class="muted-small">Encontre escolas e vagas</div>
+    </div>
+  </div>
+
+  <div class="searchbar">
+    <input id="globalSearch" placeholder="Pesquisar escola ou curso..." aria-label="Pesquisar">
+    <button class="btn-outline" id="searchBtn">Pesquisar</button>
+  </div>
+</header>
+
+<main class="container" id="app">
+  <!-- Views injected by JS -->
+</main>
+
+<!-- animated supplies always visible -->
+<div class="supplies" aria-hidden="true">
+  <div class="supply pencil">✎</div>
+  <div class="supply book">📘</div>
+  <div class="supply eraser">⟲</div>
+  <div class="supply lop">🔎</div>
+</div>
+
+<footer>
+  © Realize — Privacidade · Termos · Ajuda · Feedback
+</footer>
+
+<script>
+/*
+ Single-file SPA that replicates the pages from the sketches.
+ - All pages rendered by JS into #app.
+ - Data: generated sample schools. Edit SCHOOLS array to use real data.
+ - Navigation: functions navigateTo(view, params).
+*/
+
+const SCHOOLS = generateSchools(); // array of objects
+
+function generateSchools(){
+  const arr=[];
+  const types = ['public','private'];
+  const levels = ['primario','1ciclo','superior'];
+  const areas = ['Saúde','Engenharia','Ciências Exatas'];
+  for(let level of levels){
+    for(let type of types){
+      for(let i=1;i<=20;i++){
+        const id = `${level}_${type}_${i}`;
+        arr.push({
+          id,
+          name: (type==='public' ? 'Escola Estatal ' : 'Escola Privada ') + level.toUpperCase() + ' ' + i,
+          type, // public/private
+          level, // primario, 1ciclo, superior
+          area: areas[(i-1) % areas.length],
+          vacancies: Math.floor(Math.random()*30)+2,
+          fee: type==='public'? '0 Kz (gratuita)' : `${(Math.floor(Math.random()*200)+50)} 000 Kz / ano`,
+          matriculaFee: type==='public'? 'Gratuita (estado)' : `${(Math.floor(Math.random()*50)+10)} 000 Kz`,
+          transportFee: type==='private'? `${(Math.floor(Math.random()*20)+5)} 000 Kz / mês` : null,
+          uniformFee: type==='private'? `${(Math.floor(Math.random()*20)+5)} 000 Kz` : null,
+          imageColor: ['#6ee7b7','#4a90e2','#ffd25a'][Math.floor(Math.random()*3)],
+          description: 'Escola com tradição e oferta de cursos na área de ' + (areas[(i-1) % areas.length]) + '.',
+          regulations: 'Regulamento escolar: cumprir horários, assiduidade, avaliação, normas de conduta e penalizações previstas.',
+          address:`Av. Exemplo ${i}, Bairro Central`,
+          iban: type==='private' ? 'PT50 0000 0000 0000 0000 0000' : null,
+        });
+      }
+    }
+  }
+  // plus some concurso data
+  return arr;
+}
+
+/* Simple router / renderer */
+const app = document.getElementById('app');
+
+function navigateTo(view, params){
+  if(view === 'home') renderHome();
+  if(view === 'list') renderList(params); // params: {level, type?, area?}
+  if(view === 'school') renderSchool(params); // params: id
+  if(view === 'matricula') renderMatricula(params); // params: {schoolId?}
+  if(view === 'concurso') renderConcurso();
+  if(view === 'search') renderSearch(params); // params: query
+}
+
+/* Helper to create big button */
+function bigBtn(label, onClick){
+  const btn = document.createElement('button');
+  btn.className = 'big-btn';
+  btn.innerText = label;
+  btn.addEventListener('click', onClick);
+  return btn;
+}
+
+/* Home (sketch 1) */
+function renderHome(){
+  app.innerHTML = '';
+  const panel = document.createElement('div'); panel.className='panel center';
+  panel.innerHTML = `
+    <h2 class="title">Ensino Primário</h2>
+    <div class="muted">Escolha o tipo de escola que procura</div>
+  `;
+  // Primary button opens list with both public and private options
+  const btnPublic = bigBtn('Escolas Estatais (vagas disponíveis)', ()=> navigateTo('list',{level:'primario', type:'public'}));
+  const btnPrivate = bigBtn('Escolas Privadas (vagas disponíveis)', ()=> navigateTo('list',{level:'primario', type:'private'}));
+  panel.appendChild(btnPublic);
+  panel.appendChild(btnPrivate);
+
+  // 1º Ciclo / Ensino Médio
+  const panel2 = document.createElement('div'); panel2.className = 'panel center';
+  panel2.innerHTML = `<h2 class="title">1º Ciclo / Ensino Médio (7ª a 9ª classe)</h2>`;
+  const btn1cPublic = bigBtn('Escolas Estatais (7ª-9ª)', ()=> navigateTo('list',{level:'1ciclo', type:'public'}));
+  const btn1cPrivate= bigBtn('Escolas Privadas (7ª-9ª)', ()=> navigateTo('list',{level:'1ciclo', type:'private'}));
+  panel2.appendChild(btn1cPublic); panel2.appendChild(btn1cPrivate);
+
+  // Areas de formação
+  const panel3 = document.createElement('div'); panel3.className='panel center';
+  panel3.innerHTML = `<h2 class="title">Áreas de Formação</h2><div class="muted">Escolha uma área para ver escolas</div>`;
+  const areaBtns = document.createElement('div'); areaBtns.style.marginTop='12px';
+  ['Saúde','Engenharia','Ciências Exatas'].forEach(a=>{
+    const b = bigBtn(a, ()=> navigateTo('list',{area:a, level:'superior'}));
+    areaBtns.appendChild(b);
+  });
+  panel3.appendChild(areaBtns);
+
+  // Ensino Superior and Concurso box
+  const panel4 = document.createElement('div'); panel4.className='panel center';
+  panel4.innerHTML = `<h2 class="title">Ensino Superior</h2>`;
+  const btnSupPublic = bigBtn('Estaduais — vagas', ()=> navigateTo('list',{level:'superior', type:'public'}));
+  const btnSupPrivate= bigBtn('Privadas — vagas', ()=> navigateTo('list',{level:'superior', type:'private'}));
+  panel4.appendChild(btnSupPublic); panel4.appendChild(btnSupPrivate);
+
+  const panel5 = document.createElement('div'); panel5.className='panel center';
+  panel5.innerHTML = `<h2 class="title">Concursos Públicos</h2><div class="muted">Ver calendário e vagas dos concursos</div>`;
+  const btnCon = bigBtn('Ver Concursos', ()=> navigateTo('concurso'));
+  panel5.appendChild(btnCon);
+
+  app.appendChild(panel);
+  app.appendChild(panel2);
+  app.appendChild(panel3);
+  app.appendChild(panel4);
+  app.appendChild(panel5);
+}
+
+/* List view (20 schools) */
+function renderList({level, type, area}){
+  app.innerHTML = '';
+  const panel = document.createElement('div'); panel.className='panel';
+  const titleParts = [];
+  if(level==='primario') titleParts.push('Ensino Primário');
+  else if(level==='1ciclo') titleParts.push('1º Ciclo / Ensino Médio (7-9)');
+  else if(level==='superior') titleParts.push('Ensino Superior');
+  if(area) titleParts.push(`Área: ${area}`);
+  if(type) titleParts.push(type==='public' ? '(Estatais)' : '(Privadas)');
+  panel.innerHTML = `<div class="back" id="backBtn">← Voltar</div><h2 class="title">${titleParts.join(' — ')}</h2>`;
+  panel.querySelector('#backBtn').addEventListener('click', ()=> navigateTo('home'));
+
+  // filter schools
+  let filtered = SCHOOLS.filter(s=> s.level === level || (area && s.level==='superior'));
+  if(type) filtered = filtered.filter(s => s.type === type);
+  if(area) filtered = filtered.filter(s => s.area === area);
+  // ensure 20 items (take first 20)
+  filtered = filtered.slice(0,20);
+
+  const listEl = document.createElement('ul'); listEl.className='school-list';
+  for(const s of filtered){
+    const li = document.createElement('li'); li.className='school-item';
+    li.innerHTML = `<div>
+                     <div style="font-weight:700">${s.name}</div>
+                     <div class="muted-small">${s.address} · Vagas: ${s.vacancies}</div>
+                    </div>
+                    <div>
+                      <small class="muted">${s.type==='public'?'Estatal':'Privada'}</small>
+                      <div style="height:8px"></div>
+                      <button class="btn-outline inline">Ver</button>
+                    </div>`;
+    li.addEventListener('click', ()=> navigateTo('school',{id:s.id}));
+    listEl.appendChild(li);
+  }
+
+  // toggle to the other type (public/private)
+  const toggleWrap = document.createElement('div');
+  toggleWrap.style.display='flex';
+  toggleWrap.style.gap='8px';
+  toggleWrap.style.justifyContent='center';
+  toggleWrap.style.marginTop='12px';
+  const altType = (type==='public'?'private':'public');
+  const altLabel = altType==='public' ? 'Ver Estatais' : 'Ver Privadas';
+  const altBtn = bigBtn(altLabel, ()=> navigateTo('list',{level, type:altType, area}));
+  toggleWrap.appendChild(altBtn);
+
+  panel.appendChild(listEl);
+  panel.appendChild(toggleWrap);
+  app.appendChild(panel);
+}
+
+/* School detail view */
+function renderSchool({id}){
+  const s = SCHOOLS.find(x=>x.id===id);
+  if(!s){ app.innerHTML = '<div class="panel">Escola não encontrada</div>'; return; }
+  app.innerHTML = '';
+  const panel = document.createElement('div'); panel.className='panel';
+  panel.innerHTML = `<div class="back" id="backBtn">← Voltar</div>`;
+  panel.querySelector('#backBtn').addEventListener('click', ()=> {
+    // go back to list for that level/type
+    navigateTo('list',{level:s.level, type:s.type});
+  });
+
+  const detail = document.createElement('div'); detail.className='detail';
+  const photo = document.createElement('div'); photo.className='school-photo';
+  photo.style.background = `linear-gradient(135deg, ${s.imageColor}, #ffffff99)`;
+  photo.innerHTML = `<div style="text-align:center"><div style="font-size:18px">${s.name.split(' ').slice(-2).join(' ')}</div><div style="font-size:12px">${s.type==='public'?'Estatal':'Privada'}</div></div>`;
+
+  const info = document.createElement('div'); info.className='info';
+  info.innerHTML = `<h3>${s.name}</h3>
+                    <p class="muted-small">${s.address} · Vagas: <strong>${s.vacancies}</strong></p>
+                    <p><span class="k">Propina:</span> ${s.fee}</p>
+                    <p><span class="k">Matrícula:</span> ${s.matriculaFee}</p>
+                    ${s.type==='private'? `<p><span class="k">Transporte:</span> ${s.transportFee}</p><p><span class="k">Uniforme:</span> ${s.uniformFee}</p>` : ''}
+                    <p>${s.description}</p>
+                    <div style="margin-top:8px">
+                      <button class="btn-primary" id="matBtn">Ficha de Matrícula</button>
+                      <button class="btn-outline" id="downloadReg">Regulamento (PDF)</button>
+                    </div>`;
+  detail.appendChild(photo);
+  detail.appendChild(info);
+  panel.appendChild(detail);
+
+  // regulations section
+  const regPanel = document.createElement('div'); regPanel.className='panel';
+  regPanel.innerHTML = `<h3>Regulamento Escolar</h3>
+                        <p>${s.regulations}</p>
+                        <p class="muted-small">Mais detalhes poderão ser consultados na secretaria da escola.</p>`;
+  panel.appendChild(regPanel);
+
+  app.appendChild(panel);
+  app.appendChild(regPanel);
+
+  document.getElementById('matBtn').addEventListener('click', ()=> navigateTo('matricula',{schoolId:s.id}));
+  document.getElementById('downloadReg').addEventListener('click', ()=> alert('Download fictício do regulamento (exemplo).'));
+}
+
+/* Matricula page (sketch 5) */
+function renderMatricula({schoolId}){
+  const s = SCHOOLS.find(x=>x.id===schoolId);
+  app.innerHTML = '';
+  const panel = document.createElement('div'); panel.className='panel';
+  panel.innerHTML = `<div class="back" id="backBtn">← Voltar</div>
+                     <h2 class="title">Matrícula ${s?(' - ' + s.name):''}</h2>
+                     <p class="muted">Aqui estão os requisitos para efetuar a matrícula.</p>`;
+  panel.querySelector('#backBtn').addEventListener('click', ()=> {
+    if(s) navigateTo('school',{id:s.id}); else navigateTo('home');
+  });
+
+  // table of requirements
+  const table = document.createElement('table');
+  table.innerHTML = `<thead><tr><th>Documento</th><th>Observação</th></tr></thead>
+                     <tbody>
+                      <tr><td>4 Fotografias</td><td>-</td></tr>
+                      <tr><td>Cópia do B.I.</td><td>Certificada</td></tr>
+                      <tr><td>Certificado escolar</td><td>Original</td></tr>
+                      <tr><td>Ficha Médica</td><td>Atestado</td></tr>
+                     </tbody>`;
+  panel.appendChild(table);
+
+  // Reference banking box
+  const bankBox = document.createElement('div'); bankBox.className='panel center';
+  bankBox.innerHTML = `<h3>Referência Bancária</h3>
+    <p class="muted-small">Selecione o tipo de escola para ver instruções de pagamento.</p>
+    <div style="display:flex; gap:10px; justify-content:center; margin-top:8px">
+      <button class="btn-outline" id="forPublic">Escola Estatal</button>
+      <button class="btn-primary" id="forPrivate">Escola Privada</button>
+    </div>
+    <div id="bankInfo" style="margin-top:12px"></div>`;
+
+  panel.appendChild(bankBox);
+  app.appendChild(panel);
+
+  document.getElementById('forPublic').addEventListener('click', ()=> {
+    const info = document.getElementById('bankInfo');
+    info.innerHTML = `<div style="text-align:left; max-width:640px; margin:auto">
+        <p><strong>Pagamento para escolas estatais:</strong></p>
+        <ol class="muted-small" style="text-align:left">
+          <li>O pagamento de propina / taxas (quando aplicável) é feito via depósito no cofre/conta do Estado.</li>
+          <li>Leve comprovativo à secretaria da escola para confirmação.</li>
+        </ol>
+        <div style="margin-top:8px"><button class="btn-primary" onclick="alert('Gerar referência — exemplo.');">Gerar Referência (exemplo)</button></div>
+      </div>`;
+  });
+
+  document.getElementById('forPrivate').addEventListener('click', ()=> {
+    const info = document.getElementById('bankInfo');
+    const iban = s && s.iban ? s.iban : 'IBAN da escola: PT00 0000 0000 0000 0000 0000';
+    info.innerHTML = `<div style="text-align:left; max-width:640px; margin:auto">
+        <p><strong>Pagamento para escolas privadas:</strong></p>
+        <ol class="muted-small" style="text-align:left">
+          <li>Transferência para o IBAN da escola.</li>
+          <li>Use como referência: MAT-${s? s.name.replace(/\s+/g,'').toUpperCase() : 'EXEMPLO'}</li>
+        </ol>
+        <p><strong>IBAN:</strong> ${iban}</p>
+        <div style="margin-top:8px"><button class="btn-primary" onclick="alert('Abrir app bancária (simulação)');">Confirmar Transferência (simulação)</button></div>
+      </div>`;
+  });
+}
+
+/* Concurso page */
+function renderConcurso(){
+  app.innerHTML = '';
+  const panel = document.createElement('div'); panel.className='panel center';
+  panel.innerHTML = `<div class="back" id="backBtn">← Voltar</div>
+    <h2 class="title">Concursos Públicos</h2>
+    <p class="muted">Calendário e número de vagas.</p>`;
+  panel.querySelector('#backBtn').addEventListener('click', ()=> navigateTo('home'));
+
+  // sample contests
+  const contests = [
+    {title:'Concurso Professor 2025', start:'2025-11-04', vacancies:120},
+    {title:'Concurso Administrativo 2025', start:'2025-09-12', vacancies:45},
+    {title:'Concurso Técnico de Saúde', start:'2025-10-02', vacancies:60},
+  ];
+
+  const list = document.createElement('ul'); list.className='school-list';
+  contests.forEach(c=>{
+    const li = document.createElement('li'); li.className='school-item';
+    li.innerHTML = `<div><div style="font-weight:700">${c.title}</div><div class="muted-small">Início: ${c.start}</div></div>
+                    <div><div style="font-weight:700">${c.vacancies} vagas</div></div>`;
+    list.appendChild(li);
+  });
+
+  panel.appendChild(list);
+  app.appendChild(panel);
+}
+
+/* Search results */
+function renderSearch({query}){
+  app.innerHTML = '';
+  const panel = document.createElement('div'); panel.className='panel';
+  panel.innerHTML = `<div class="back" id="backBtn">← Voltar</div><h2 class="title">Resultados para "${query}"</h2>`;
+  panel.querySelector('#backBtn').addEventListener('click', ()=> navigateTo('home'));
+  const results = SCHOOLS.filter(s => s.name.toLowerCase().includes(query.toLowerCase()) || (s.area && s.area.toLowerCase().includes(query.toLowerCase())));
+  const list = document.createElement('ul'); list.className='school-list';
+  (results.slice(0,50)).forEach(s=>{
+    const li = document.createElement('li'); li.className='school-item';
+    li.innerHTML = `<div><div style="font-weight:700">${s.name}</div><div class="muted-small">${s.address} · ${s.area}</div></div>
+                    <div><small class="muted">${s.type==='public'?'Estatal':'Privada'}</small></div>`;
+    li.addEventListener('click', ()=> navigateTo('school',{id:s.id}));
+    list.appendChild(li);
+  });
+  panel.appendChild(list);
+  if(results.length===0){
+    const none = document.createElement('div'); none.className='muted-small center';
+    none.style.padding='12px'; none.innerText='Nenhum resultado encontrado.';
+    panel.appendChild(none);
+  }
+  app.appendChild(panel);
+}
+
+/* wire search header */
+document.getElementById('searchBtn').addEventListener('click', ()=>{
+  const q = document.getElementById('globalSearch').value.trim();
+  if(!q){ alert('Escreva o nome da escola ou curso.'); return; }
+  navigateTo('search',{query:q});
+});
+document.getElementById('globalSearch').addEventListener('keydown', (e)=>{
+  if(e.key === 'Enter') document.getElementById('searchBtn').click();
+});
+
+/* initial load */
+navigateTo('home');
+
+</script>
+</body>
+</html>
